@@ -1,7 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { clientsDto } from "./clients.dto";
 import { subjectsDto } from "./subjects.dto";
-import { usersDto } from "./users.dto";
 import { IsDefined, IsNumber, ValidateNested, IsDate } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -27,19 +26,10 @@ export class client_subjectsDto {
     @ValidateNested({ each: true })
     @Type(() => subjectsDto)
     @ApiProperty({ type: subjectsDto, nullable: false })
-    subjects: Omit<subjectsDto, 'users' | 'client_subjects' | 'records'>;
+    subjects: Omit<subjectsDto, 'client_subjects' | 'users'>;
     @IsDefined()
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
     createdAt: Date;
-    @IsDefined()
-    @ValidateNested({ each: true })
-    @Type(() => usersDto)
-    @ApiProperty({ type: usersDto, nullable: false })
-    users: Omit<usersDto, 'clients' | 'services' | 'subjects' | 'records' | 'client_subjects' | 'password'>;
-    @IsDefined()
-    @IsNumber()
-    @ApiProperty({ type: 'number', nullable: false })
-    userId: number;
 }

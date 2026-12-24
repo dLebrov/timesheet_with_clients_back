@@ -1,20 +1,15 @@
-import { OmitType } from '@nestjs/swagger';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { subjectsDto } from 'src/swagger-dto/subjects.dto';
 
 export class createSubjectDto extends OmitType(subjectsDto, [
   'id',
   'userId',
   'users',
-  'records',
   'client_subjects',
   'createdAt',
+  'updatedAt',
 ]) {}
 
-export class updateSubjectDto extends OmitType(subjectsDto, [
-  'id',
-  'userId',
-  'users',
-  'records',
-  'client_subjects',
-  'createdAt',
-]) {}
+export class updateSubjectDto extends PartialType(createSubjectDto, {
+  skipNullProperties: false,
+}) {}

@@ -18,7 +18,7 @@ export class clientsDto {
     @ValidateNested({ each: true })
     @Type(() => usersDto)
     @ApiProperty({ type: usersDto, nullable: false })
-    users: Omit<usersDto, 'clients' | 'services' | 'subjects' | 'records' | 'client_subjects' | 'password'>;
+    users: Omit<usersDto, 'clients' | 'services' | 'password'>;
     @IsOptional()
     @IsString()
     @ApiProperty({ type: 'string', nullable: true })
@@ -34,6 +34,10 @@ export class clientsDto {
     birthDate?: Date | null;
     @IsOptional()
     @IsString()
+    @ApiProperty({ type: 'string', nullable: true, required: false })
+    grade?: string | null;
+    @IsOptional()
+    @IsString()
     @ApiProperty({ type: 'string', nullable: true })
     group?: string | null;
     @IsOptional()
@@ -45,16 +49,21 @@ export class clientsDto {
     @ValidateNested({ each: true })
     @Type(() => client_subjectsDto)
     @ApiProperty({ type: client_subjectsDto, isArray: true, nullable: false })
-    client_subjects: Omit<client_subjectsDto, 'clients' | 'subjects' | 'users'>[];
+    client_subjects: Omit<client_subjectsDto, 'clients' | 'subjects'>[];
     @IsDefined()
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => recordsDto)
     @ApiProperty({ type: recordsDto, isArray: true, nullable: false })
-    records: Omit<recordsDto, 'users' | 'clients' | 'services' | 'subjects'>[];
+    records: Omit<recordsDto, 'clients' | 'services'>[];
     @IsDefined()
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
     createdAt: Date;
+    @IsDefined()
+    @IsDate()
+    @Type(() => Date)
+    @ApiProperty({ type: 'string', nullable: false })
+    updatedAt: Date;
 }

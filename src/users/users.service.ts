@@ -1,9 +1,44 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { usersDto } from 'src/swagger-dto/users.dto';
 import { AuthService } from './../auth/auth.service';
-import { CreateUserDto } from './dto/users.dto';
+import {
+  CreateUserDto,
+  UpdatePasswordDto,
+  UpdateProfileDto,
+} from './dto/users.dto';
+
+const publicUserSelect = {
+  id: true,
+  surname: true,
+  name: true,
+  email: true,
+  username: true,
+  role: true,
+  avatarUrl: true,
+  theme: true,
+  createdAt: true,
+  updatedAt: true,
+  clients: {
+    include: {
+      users: false,
+      records: false,
+      client_subjects: false,
+    },
+  },
+  services: {
+    include: {
+      users: false,
+      records: false,
+    },
+  },
+} as const;
 
 @Injectable()
 export class UsersService {
@@ -12,52 +47,53 @@ export class UsersService {
     private readonly auth: AuthService,
   ) {}
 
-  async getAllUsersService(): Promise<Omit<usersDto, 'password'>[]> {
-    return this.prisma.users.findMany({
-      select: {
-        id: true,
-        surname: true,
-        name: true,
-        email: true,
-        username: true,
-        role: true,
-        birthDate: true,
-        phone: true,
-        gender: true,
-        createdAt: true,
-        clients: {
-          include: {
-            users: false,
-            records: false,
-            client_subjects: false,
-          },
-        },
-        subjects: {
-          include: {
-            client_subjects: false,
-          },
-        },
-        client_subjects: {
-          include: {
-            users: false,
-            clients: false,
-            subjects: false,
-          },
-        },
-        records: {
-          include: {
-            users: false,
-            clients: false,
-            services: false,
-          },
-        },
-        services: {
-          include: {
-            users: false,
-            records: false,
-          },
-        },
-      },
+  async getUserByIdService(
+    id: number,
+  ): Promise<Omit<usersDto, 'password'> | null> {
+    return this.prisma.users.findUnique({
+      where: { id },
+      select: publicUserSelect,
+    });
+  }
+
+  async updateProfile(
+    id: number,
+    data: UpdateProfileDto,
+  ): Promise<Omit<usersDto, 'password'> | null> {
+    const user = await this.prisma.users.findUnique({ where: { id } });
+    if (!user) return null;
+
+    return this.prisma.users.update({
+      where: { id },
+      data,
+      select: publicUserSelect,
+    });
+  }
+
+  async updatePassword(id: number, data: UpdatePasswordDto): Promise<void> {
+    const user = await this.prisma.users.findUnique({
+      where: { id },
+      select: { password: true },
+    });
+    if (!user) throw new NotFoundException('Пользователь не найден');
+
+    let passwordIsValid = false;
+    try {
+      passwordIsValid = await argon2.verify(
+        user.password,
+        data.currentPassword,
+      );
+    } catch {
+      passwordIsValid = false;
+    }
+    if (!passwordIsValid) {
+      throw new UnauthorizedException('Текущий пароль указан неверно');
+    }
+
+    const password = await this.hashPassword(data.newPassword);
+    await this.prisma.users.update({
+      where: { id },
+      data: { password },
     });
   }
 

@@ -1,11 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Role, Gender } from "@prisma/client";
+import { Role, Theme } from "@prisma/client";
 import { clientsDto } from "./clients.dto";
 import { servicesDto } from "./services.dto";
-import { subjectsDto } from "./subjects.dto";
-import { recordsDto } from "./records.dto";
-import { client_subjectsDto } from "./client_subjects.dto";
-import { IsDefined, IsNumber, IsString, IsEnum, IsDate, IsArray, ValidateNested } from "class-validator";
+import { IsDefined, IsNumber, IsString, IsEnum, IsDate, IsArray, IsOptional, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 
 export class usersDto {
@@ -37,19 +34,14 @@ export class usersDto {
     @IsEnum(Role)
     @ApiProperty({ type: 'string', nullable: false, enum: Role })
     role: Role;
-    @IsDefined()
-    @IsDate()
-    @Type(() => Date)
-    @ApiProperty({ type: 'string', nullable: false })
-    birthDate: Date;
-    @IsDefined()
+    @IsOptional()
     @IsString()
-    @ApiProperty({ type: 'string', nullable: false })
-    phone: string;
-    @IsDefined()
-    @IsEnum(Gender)
-    @ApiProperty({ type: 'string', nullable: false, enum: Gender })
-    gender: Gender;
+    @ApiProperty({ type: 'string', nullable: true, required: false })
+    avatarUrl?: string | null;
+    @IsOptional()
+    @IsEnum(Theme)
+    @ApiProperty({ type: 'string', nullable: false, enum: Theme, default: Theme.dark })
+    theme?: Theme;
     @IsDefined()
     @IsArray()
     @ValidateNested({ each: true })
@@ -63,26 +55,13 @@ export class usersDto {
     @ApiProperty({ type: servicesDto, isArray: true, nullable: false })
     services: Omit<servicesDto, 'users' | 'records'>[];
     @IsDefined()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => subjectsDto)
-    @ApiProperty({ type: subjectsDto, isArray: true, nullable: false })
-    subjects: Omit<subjectsDto, 'users' | 'client_subjects' | 'records'>[];
-    @IsDefined()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => recordsDto)
-    @ApiProperty({ type: recordsDto, isArray: true, nullable: false })
-    records: Omit<recordsDto, 'users' | 'clients' | 'services' | 'subjects'>[];
-    @IsDefined()
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
     createdAt: Date;
     @IsDefined()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => client_subjectsDto)
-    @ApiProperty({ type: client_subjectsDto, isArray: true, nullable: false })
-    client_subjects: Omit<client_subjectsDto, 'clients' | 'subjects' | 'users'>[];
+    @IsDate()
+    @Type(() => Date)
+    @ApiProperty({ type: 'string', nullable: false })
+    updatedAt: Date;
 }

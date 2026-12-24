@@ -6,9 +6,9 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,6 +23,10 @@ import { ServicesService } from './services.service';
 import { servicesDto } from 'src/swagger-dto/services.dto';
 import { createServiceDto, updateServiceDto } from './dto/services.dto';
 import { validateDto } from 'src/utils';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from 'src/auth/current-user.decorator';
 
 @ApiTags('Услуги')
 @Controller('services')
@@ -37,8 +41,10 @@ export class ServicesController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async getAllServices(@Req() req: any): Promise<servicesDto[]> {
-    return this.servicesService.getAllServicesService(req.user.id);
+  async getAllServices(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<servicesDto[]> {
+    return this.servicesService.getAllServicesService(user.id);
   }
 
   @Get(':id')
@@ -56,14 +62,12 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: String, description: 'ID услуги' })
   async getServiceById(
-    @Param('id') id: string | undefined,
-    @Req() req: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<servicesDto | null> {
-    if (!id) throw new BadRequestException('ID услуги не передан');
-
     const result = await this.servicesService.getServiceByIdService(
-      Number(id),
-      req.user.id,
+      id,
+      user.id,
     );
 
     if (result) return result;
@@ -86,14 +90,15 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   async createService(
     @Body() data: createServiceDto,
-    @Req() req: any,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<servicesDto> {
-    const userId = req.user.id; // Получаем ID пользователя из запроса
-
     const result = validateDto(createServiceDto, data);
 
     if (result.valid && result.data) {
-      return this.servicesService.createServiceService({ ...data, userId });
+      return this.servicesService.createServiceService({
+        ...result.data,
+        userId: user.id,
+      });
     } else {
       throw new BadRequestException(
         result.errors.map((error) => error.message + ','),
@@ -120,12 +125,10 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID услуги' })
   async updateService(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
     @Body() data: updateServiceDto,
-    @Req() req: any,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<servicesDto | null> {
-    if (!id) throw new BadRequestException('ID услуги не передан');
-
     const result = validateDto(updateServiceDto, data);
 
     if (!result.valid || !result.data) {
@@ -135,9 +138,9 @@ export class ServicesController {
     }
 
     const updatedService = await this.servicesService.updateServiceService(
-      Number(id),
+      id,
       result.data,
-      req.user.id,
+      user.id,
     );
 
     if (!updatedService) {
@@ -162,14 +165,12 @@ export class ServicesController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID услуги' })
   async deleteService(
-    @Param('id') id: string | undefined,
-    @Req() req: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<servicesDto | null> {
-    if (!id) throw new BadRequestException('ID услуги не передан');
-
     const result = await this.servicesService.deleteServiceService(
-      Number(id),
-      req.user.id,
+      id,
+      user.id,
     );
 
     if (result) {

@@ -1,7 +1,19 @@
 export const getSubjectsIncludes = () => {
   return {
-    users: false,
-    records: false,
+    users: {
+      select: {
+        id: true,
+        surname: true,
+        name: true,
+        email: true,
+        username: true,
+        role: true,
+        avatarUrl: true,
+        theme: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    },
     client_subjects: {
       include: {
         clients: false,
