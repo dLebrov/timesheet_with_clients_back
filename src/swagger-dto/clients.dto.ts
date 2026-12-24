@@ -34,6 +34,10 @@ export class clientsDto {
     birthDate?: Date | null;
     @IsOptional()
     @IsString()
+    @ApiProperty({ type: 'string', nullable: true, required: false })
+    grade?: string | null;
+    @IsOptional()
+    @IsString()
     @ApiProperty({ type: 'string', nullable: true })
     group?: string | null;
     @IsOptional()
@@ -57,4 +61,9 @@ export class clientsDto {
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
     createdAt: Date;
+    @IsDefined()
+    @IsDate()
+    @Type(() => Date)
+    @ApiProperty({ type: 'string', nullable: false })
+    updatedAt: Date;
 }

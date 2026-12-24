@@ -6,6 +6,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   UseGuards,
@@ -22,6 +23,10 @@ import { SubjectsService } from './subjects.service';
 import { subjectsDto } from 'src/swagger-dto/subjects.dto';
 import { createSubjectDto, updateSubjectDto } from './dto/subjects.dto';
 import { validateDto } from 'src/utils';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from 'src/auth/current-user.decorator';
 
 @ApiTags('Предметы')
 @Controller('subjects')
@@ -36,8 +41,10 @@ export class SubjectsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async getAllSubjects(): Promise<subjectsDto[]> {
-    return this.subjectsService.getAllSubjectsService();
+  async getAllSubjects(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<subjectsDto[]> {
+    return this.subjectsService.getAllSubjectsService(user.id);
   }
 
   @Get(':id')
@@ -55,13 +62,10 @@ export class SubjectsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: String, description: 'ID предмета' })
   async getSubjectById(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID предмета не передан');
-    }
-
-    const result = await this.subjectsService.getSubjectByIdService(Number(id));
+    const result = await this.subjectsService.getSubjectByIdService(id, user.id);
 
     if (result) {
       return result;
@@ -83,11 +87,14 @@ export class SubjectsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async createSubject(@Body() data: createSubjectDto): Promise<subjectsDto> {
+  async createSubject(
+    @Body() data: createSubjectDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<subjectsDto> {
     const result = validateDto(createSubjectDto, data);
 
     if (result.valid && result.data) {
-      return this.subjectsService.createSubjectService(result.data);
+      return this.subjectsService.createSubjectService(result.data, user.id);
     } else {
       throw new BadRequestException(
         result.errors.map((error) => error.message + ','),
@@ -114,13 +121,10 @@ export class SubjectsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID предмета' })
   async updateSubject(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
     @Body() data: updateSubjectDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID предмета не передан');
-    }
-
     const result = validateDto(updateSubjectDto, data);
 
     if (!result.valid || !result.data) {
@@ -130,8 +134,9 @@ export class SubjectsController {
     }
 
     const updatedSubject = await this.subjectsService.updateSubjectService(
-      Number(id),
+      id,
       result.data,
+      user.id,
     );
 
     if (!updatedSubject) {
@@ -156,13 +161,10 @@ export class SubjectsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID предмета' })
   async deleteSubject(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID предмета не передан');
-    }
-
-    const result = await this.subjectsService.deleteSubjectService(Number(id));
+    const result = await this.subjectsService.deleteSubjectService(id, user.id);
 
     if (result) {
       return result;

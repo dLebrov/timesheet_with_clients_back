@@ -1,10 +1,17 @@
 export const getClientIncludes = () => {
   return {
     users: {
-      include: {
-        clients: false,
-        services: false,
-        password: false,
+      select: {
+        id: true,
+        surname: true,
+        name: true,
+        email: true,
+        username: true,
+        role: true,
+        avatarUrl: true,
+        theme: true,
+        createdAt: true,
+        updatedAt: true,
       },
     },
     client_subjects: {
@@ -17,6 +24,8 @@ export const getClientIncludes = () => {
       include: {
         clients: false,
         services: false,
+        owner: false,
+        series: false,
       },
     },
   };

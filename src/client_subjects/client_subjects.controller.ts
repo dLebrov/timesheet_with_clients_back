@@ -6,9 +6,9 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -26,6 +26,10 @@ import {
   updateClient_subjectsDto,
 } from './dto/client_subjects.dto';
 import { validateDto } from 'src/utils';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from 'src/auth/current-user.decorator';
 
 @ApiTags('Связь клиентов и предметов')
 @Controller('client_subjects')
@@ -42,8 +46,10 @@ export class Client_subjectsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async getAllClient_subjects(): Promise<client_subjectsDto[]> {
-    return this.client_subjectsService.getAllClient_subjectsService();
+  async getAllClient_subjects(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<client_subjectsDto[]> {
+    return this.client_subjectsService.getAllClient_subjectsService(user.id);
   }
 
   @Get(':id')
@@ -65,15 +71,13 @@ export class Client_subjectsController {
     description: 'ID связи клиента и предмета',
   })
   async getClient_subjectById(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID связи клиента и предмета не передан');
-    }
-
     const result =
       await this.client_subjectsService.getClient_subjectByIdService(
-        Number(id),
+        id,
+        user.id,
       );
 
     if (result) {
@@ -104,15 +108,13 @@ export class Client_subjectsController {
     description: 'ID клиента',
   })
   async getClient_subjectsByClientId(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto[] | null> {
-    if (!id) {
-      throw new BadRequestException('ID клиента не передан');
-    }
-
     const result =
       await this.client_subjectsService.getClient_subjectsByClientIdService(
-        Number(id),
+        id,
+        user.id,
       );
 
     if (result) {
@@ -139,15 +141,13 @@ export class Client_subjectsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: String, description: 'ID предмета' })
   async getClient_subjectsBySubjectId(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto[] | null> {
-    if (!id) {
-      throw new BadRequestException('ID предмета не передан');
-    }
-
     const result =
       await this.client_subjectsService.getClient_subjectsBySubjectIdService(
-        Number(id),
+        id,
+        user.id,
       );
 
     if (result) {
@@ -172,12 +172,14 @@ export class Client_subjectsController {
   @UseGuards(JwtAuthGuard)
   async createClient_subject(
     @Body() data: createClient_subjectsDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto> {
     const result = validateDto(createClient_subjectsDto, data);
 
     if (result.valid && result.data) {
       return this.client_subjectsService.createClient_subjectService(
         result.data,
+        user.id,
       );
     } else {
       throw new BadRequestException(
@@ -209,13 +211,10 @@ export class Client_subjectsController {
     description: 'ID связи клиентов и предметов',
   })
   async updateClient_subject(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
     @Body() data: updateClient_subjectsDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID связи клиентов и предметов не передан');
-    }
-
     const result = validateDto(updateClient_subjectsDto, data);
 
     if (!result.valid || !result.data) {
@@ -226,8 +225,9 @@ export class Client_subjectsController {
 
     const updatedSubject =
       await this.client_subjectsService.updateClient_subjectService(
-        Number(id),
+        id,
         result.data,
+        user.id,
       );
 
     if (!updatedSubject) {
@@ -235,6 +235,42 @@ export class Client_subjectsController {
     } else {
       return updatedSubject;
     }
+  }
+
+  @Delete('deleteMany')
+  @ApiOperation({ summary: 'Удалить связи клиентов и предметов по ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Связи клиентов и предметов успешно удалены',
+    type: client_subjectsDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Связи клиентов и предметов не найдены',
+  })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  async deleteManyClient_subject(
+    @Body('ids') ids: number[],
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<number> {
+    if (!ids || ids.length === 0) {
+      throw new BadRequestException(
+        'IDs связей клиентов и предметов не переданы',
+      );
+    }
+
+    const deletedCount =
+      await this.client_subjectsService.deleteManyClient_subjectsService(
+        ids,
+        user.id,
+      );
+
+    if (deletedCount === null) {
+      throw new NotFoundException('Одна или несколько связей не найдены');
+    }
+
+    return deletedCount;
   }
 
   @Delete(':id')
@@ -256,42 +292,19 @@ export class Client_subjectsController {
     description: 'ID связи клиентов и предметов',
   })
   async deleteClient_subject(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<client_subjectsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID связи клиентов и предметов не передан');
-    }
-
     const result =
-      await this.client_subjectsService.deleteClient_subjectService(Number(id));
+      await this.client_subjectsService.deleteClient_subjectService(
+        id,
+        user.id,
+      );
 
     if (result) {
       return result;
     } else {
       throw new NotFoundException(`Связь клиентов и предметов не найдена`);
     }
-  }
-
-  @Delete('/deleteMany')
-  @ApiOperation({ summary: 'Удалить связи клиентов и предметов по ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Связи клиентов и предметов успешно удалены',
-    type: client_subjectsDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Связи клиентов и предметов не найдены',
-  })
-  @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
-  async deleteManyClient_subject(@Body('ids') ids: number[]): Promise<number> {
-    if (!ids || ids.length === 0) {
-      throw new BadRequestException(
-        'IDs связей клиентов и предметов не переданы',
-      );
-    }
-
-    return this.client_subjectsService.deleteManyClient_subjectsService(ids);
   }
 }

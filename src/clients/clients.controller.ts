@@ -6,9 +6,9 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -21,12 +21,12 @@ import {
 import { ClientsService } from './clients.service';
 import { clientsDto } from 'src/swagger-dto/clients.dto';
 import { JwtAuthGuard } from 'src/jwt/jwt-auth.guard';
-import {
-  createClientDto,
-  createClientParamsDto,
-  updateClientDto,
-} from './dto/clients.dto';
+import { createClientParamsDto, updateClientDto } from './dto/clients.dto';
 import { validateDto } from 'src/utils';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from 'src/auth/current-user.decorator';
 
 @ApiTags('Клиенты')
 @Controller('clients')
@@ -41,8 +41,10 @@ export class ClientsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async getAllClients(): Promise<clientsDto[]> {
-    return this.clientsService.getAllClientsService();
+  async getAllClients(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<clientsDto[]> {
+    return this.clientsService.getAllClientsService(user.id);
   }
 
   @Get(':id')
@@ -60,13 +62,10 @@ export class ClientsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: String, description: 'ID клиента' })
   async getClientById(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<clientsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID клиента не передан');
-    }
-
-    const result = await this.clientsService.getClientByIdService(Number(id));
+    const result = await this.clientsService.getClientByIdService(id, user.id);
 
     if (result) {
       return result;
@@ -90,23 +89,9 @@ export class ClientsController {
   @UseGuards(JwtAuthGuard)
   async createClient(
     @Body() data: createClientParamsDto,
-    @Req() req: any,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<clientsDto> {
-    const userId = req.user.id; // Получаем ID пользователя из запроса
-
-    const dataWithUserId = { ...data, userId };
-
-    const result = validateDto(createClientDto, dataWithUserId);
-
-    if (result.valid && result.data) {
-      return this.clientsService.createClientService(
-        result.data as typeof dataWithUserId,
-      );
-    } else {
-      throw new BadRequestException(
-        result.errors.map((error) => error.message + ','),
-      );
-    }
+    return this.clientsService.createClientService(data, user.id);
   }
 
   @Patch(':id')
@@ -128,13 +113,10 @@ export class ClientsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID клиента' })
   async updateClient(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
     @Body() data: updateClientDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<clientsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID клиента не передан');
-    }
-
     const result = validateDto(updateClientDto, data);
 
     if (!result.valid || !result.data) {
@@ -144,8 +126,9 @@ export class ClientsController {
     }
 
     const updatedClient = await this.clientsService.updateClientService(
-      Number(id),
+      id,
       result.data,
+      user.id,
     );
 
     if (!updatedClient) {
@@ -170,14 +153,12 @@ export class ClientsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID клиента' })
   async deleteClient(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<clientsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID клиента не передан');
-    }
-
     const deletedClient = await this.clientsService.deleteClientService(
-      Number(id),
+      id,
+      user.id,
     );
 
     if (!deletedClient) {

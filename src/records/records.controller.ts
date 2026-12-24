@@ -6,9 +6,10 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
-  Req,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,6 +24,11 @@ import { RecordsService } from './records.service';
 import { recordsDto } from 'src/swagger-dto/records.dto';
 import { createRecordDto, updateRecordDto } from './dto/records.dto';
 import { validateDto } from 'src/utils';
+import { RecordFiltersDto } from './dto/record-filters.dto';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from 'src/auth/current-user.decorator';
 
 @ApiTags('Записи')
 @Controller('records')
@@ -37,8 +43,11 @@ export class RecordsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async getAllRecords(): Promise<recordsDto[]> {
-    return this.recordsService.getAllRecordsService();
+  async getAllRecords(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() filters: RecordFiltersDto,
+  ): Promise<recordsDto[]> {
+    return this.recordsService.getAllRecordsService(user.id, filters);
   }
 
   @Get(':id')
@@ -56,13 +65,10 @@ export class RecordsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: String, description: 'ID записи' })
   async getRecordById(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<recordsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID записи не передан');
-    }
-
-    const result = await this.recordsService.getRecordByIdService(Number(id));
+    const result = await this.recordsService.getRecordByIdService(id, user.id);
 
     if (result) {
       return result;
@@ -84,11 +90,14 @@ export class RecordsController {
   })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  async createRecord(@Body() data: createRecordDto): Promise<recordsDto> {
+  async createRecord(
+    @Body() data: createRecordDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<recordsDto> {
     const result = validateDto(createRecordDto, data);
 
     if (result.valid && result.data) {
-      return this.recordsService.createRecordService(result.data);
+      return this.recordsService.createRecordService(result.data, user.id);
     } else {
       throw new BadRequestException(
         result.errors.map((error) => error.message + ','),
@@ -115,13 +124,10 @@ export class RecordsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID записи' })
   async updateRecord(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
     @Body() data: updateRecordDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<recordsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID записи не передан');
-    }
-
     const result = validateDto(updateRecordDto, data);
 
     if (!result.valid || !result.data) {
@@ -131,8 +137,9 @@ export class RecordsController {
     }
 
     const updatedRecord = await this.recordsService.updateRecordService(
-      Number(id),
+      id,
       result.data,
+      user.id,
     );
 
     if (!updatedRecord) {
@@ -157,13 +164,10 @@ export class RecordsController {
   @UseGuards(JwtAuthGuard)
   @ApiParam({ name: 'id', type: Number, description: 'ID записи' })
   async deleteRecords(
-    @Param('id') id: string | undefined,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<recordsDto | null> {
-    if (!id) {
-      throw new BadRequestException('ID записи не передан');
-    }
-
-    const result = await this.recordsService.deleteRecordService(Number(id));
+    const result = await this.recordsService.deleteRecordService(id, user.id);
 
     if (result) {
       return result;

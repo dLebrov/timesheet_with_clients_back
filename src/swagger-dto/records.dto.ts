@@ -13,6 +13,10 @@ export class recordsDto {
     @IsDefined()
     @IsNumber()
     @ApiProperty({ type: 'number', nullable: false })
+    ownerId: number;
+    @IsDefined()
+    @IsNumber()
+    @ApiProperty({ type: 'number', nullable: false })
     clientId: number;
     @IsDefined()
     @ValidateNested({ each: true })
@@ -28,6 +32,15 @@ export class recordsDto {
     @Type(() => servicesDto)
     @ApiProperty({ type: servicesDto, nullable: false })
     services: Omit<servicesDto, 'users' | 'records'>;
+    @IsOptional()
+    @IsNumber()
+    @ApiProperty({ type: 'number', nullable: true })
+    seriesId?: number | null;
+    @IsOptional()
+    @IsDate()
+    @Type(() => Date)
+    @ApiProperty({ type: 'string', nullable: true })
+    recurrenceOriginalStart?: Date | null;
     @IsDefined()
     @IsEnum(Status)
     @ApiProperty({ type: 'string', nullable: false, enum: Status })
@@ -48,20 +61,20 @@ export class recordsDto {
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
-    date: Date;
+    startsAt: Date;
     @IsDefined()
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
-    start_time: Date;
-    @IsDefined()
-    @IsDate()
-    @Type(() => Date)
-    @ApiProperty({ type: 'string', nullable: false })
-    end_time: Date;
+    endsAt: Date;
     @IsDefined()
     @IsDate()
     @Type(() => Date)
     @ApiProperty({ type: 'string', nullable: false })
     createdAt: Date;
+    @IsDefined()
+    @IsDate()
+    @Type(() => Date)
+    @ApiProperty({ type: 'string', nullable: false })
+    updatedAt: Date;
 }

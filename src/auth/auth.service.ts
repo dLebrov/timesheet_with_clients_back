@@ -48,9 +48,7 @@ export class AuthService {
 
     const payload: Omit<usersDto, 'password'> = { ...userWithoutPassword };
 
-    const { services, clients, ...payloadForToken } = payload;
-
-    const access_token = this.jwtService.sign(payloadForToken);
+    const access_token = this.jwtService.sign({ sub: user.id });
 
     return { access_token, user: payload };
   }
